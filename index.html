@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Health Tracker</title>
+<style>
+  :root {
+    --bg: #f0faf4;
+    --accent: #2e9e60;
+    --header: #1a3d2b;
+    --card-border: #a8dbbe;
+    --card-bg: #fff;
+    --text: #1a2e23;
+    --muted: #6b8f78;
+    --orange: #e07b2a;
+    --red: #d94040;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  #app {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    position: relative;
+  }
+  header {
+    background: var(--header);
+    color: #fff;
+    padding: 18px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  header .date { font-size: 12px; opacity: .7; margin-top: 2px; }
+  main {
+    flex: 1;
+    padding: 16px;
+    padding-bottom: 80px;
+    overflow-y: auto;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* Bottom nav */
+  nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 400px;
+    background: var(--header);
+    display: flex;
+    border-top: 1px solid #2a5a3a;
+    z-index: 100;
+  }
+  nav button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #7aaa8a;
+    padding: 8px 4px 6px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: 8px;
+    transition: color .2s;
+  }
+  nav button .icon { font-size: 20px; line-height: 1; }
+  nav button.active { color: #5de08a; }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  /* Progress */
+  .progress-bar {
+    height: 10px;
+    background: #ddf0e7;
+    border-radius: 5px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width .4s, background .3s;
+  }
+
+  /* Habits */
+  .habit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e8f5ee;
+  }
+  .habit-row:last-child { border-bottom: none; }
+  .habit-check {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--card-border);
+    background: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: all .2s;
+  }
+  .habit-check.done { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .habit-info { flex: 1; }
+  .habit-name { font-size: 13px; font-weight: 600; }
+  .habit-time { font-size: 11px; color: var(--muted); }
+  .streak { font-size: 11px; color: #e07b2a; font-weight: 700; }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .meta-row span { font-weight: 700; color: var(--text); }
+
+  /* Food */
+  .food-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 0;
+    border-bottom: 1px solid #e8f5ee;
+    font-size: 13px;
+  }
+  .food-row:last-child { border-bottom: none; }
+  .food-kcal { font-weight: 700; color: var(--accent); font-size: 12px; }
+  .btn-del {
+    background: none; border: none; cursor: pointer;
+    color: #ccc; font-size: 16px; padding: 0 4px;
+    transition: color .2s;
+  }
+  .btn-del:hover { color: var(--red); }
+  .quick-foods {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .quick-chip {
+    background: #e8f5ee;
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .quick-chip:hover { background: #c5ebd4; }
+  .add-food-form {
+    display: flex; gap: 6px; margin-top: 8px;
+  }
+  .add-food-form input {
+    flex: 1; border: 1.5px solid var(--card-border);
+    border-radius: 8px; padding: 6px 10px; font-size: 12px;
+    background: var(--bg); color: var(--text);
+    outline: none;
+  }
+  .add-food-form input:focus { border-color: var(--accent); }
+  .btn-add {
+    background: var(--accent); color: #fff;
+    border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px;
+    cursor: pointer; font-weight: 700;
+    transition: opacity .2s;
+  }
+  .btn-add:hover { opacity: .85; }
+
+  /* Workouts */
+  .workout-row {
+    display: flex;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e8f5ee;
+    align-items: flex-start;
+  }
+  .workout-row:last-child { border-bottom: none; }
+  .workout-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    flex-shrink: 0; margin-top: 4px;
+  }
+  .dot-train { background: var(--accent); }
+  .dot-rest { background: #b0d4be; }
+  .dot-recover { background: #f0c060; }
+  .workout-day { font-size: 12px; color: var(--muted); font-weight: 600; width: 72px; flex-shrink: 0; }
+  .workout-info { flex: 1; }
+  .workout-type { font-size: 13px; font-weight: 700; }
+  .workout-desc { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .workout-time { font-size: 11px; color: var(--accent); font-weight: 700; }
+  .today-badge {
+    background: var(--accent); color: #fff;
+    font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 10px;
+    margin-left: auto; flex-shrink: 0;
+  }
+
+  /* Recipes */
+  .recipe-card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  .recipe-header {
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    gap: 8px;
+  }
+  .recipe-header:hover { background: #f7fdf9; }
+  .recipe-meta { font-size: 11px; color: var(--muted); display: flex; gap: 10px; margin-top: 3px; }
+  .recipe-meta span { font-weight: 700; color: var(--accent); }
+  .tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .tag {
+    background: #e4f5ec; color: var(--accent);
+    font-size: 10px; border-radius: 10px;
+    padding: 2px 7px; font-weight: 600;
+  }
+  .recipe-body {
+    display: none;
+    padding: 0 14px 12px;
+    border-top: 1px solid #e8f5ee;
+    font-size: 12px; color: var(--muted);
+    line-height: 1.6;
+  }
+  .recipe-body.open { display: block; }
+  .recipe-body h4 { color: var(--text); font-size: 12px; margin: 8px 0 4px; }
+  .chevron { transition: transform .2s; font-size: 12px; color: var(--muted); }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* Grocery */
+  .grocery-section { margin-bottom: 14px; }
+  .grocery-section-title {
+    font-size: 13px; font-weight: 700;
+    color: var(--header); margin-bottom: 8px;
+    padding: 4px 10px;
+    background: #d6f0e3;
+    border-radius: 8px;
+    display: inline-block;
+  }
+  .grocery-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eef7f2;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .grocery-item:last-child { border-bottom: none; }
+  .grocery-item.bought { opacity: .45; text-decoration: line-through; }
+  .grocery-check {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    border: 2px solid var(--card-border);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+    font-size: 12px;
+  }
+  .grocery-check.checked { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* Sounds */
+  .reminder-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e8f5ee;
+  }
+  .reminder-row:last-child { border-bottom: none; }
+  .reminder-label { flex: 1; font-size: 12px; font-weight: 600; }
+  .reminder-time input {
+    border: 1.5px solid var(--card-border);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-size: 11px;
+    background: var(--bg);
+    color: var(--text);
+    width: 62px;
+    outline: none;
+  }
+  .toggle {
+    width: 36px; height: 20px;
+    background: #ccc; border-radius: 10px;
+    cursor: pointer; position: relative;
+    transition: background .2s; flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 16px; height: 16px;
+    background: #fff; border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: left .2s;
+  }
+  .toggle.on::after { left: 18px; }
+  .btn-play {
+    background: #e8f5ee; border: 1px solid var(--card-border);
+    border-radius: 50%; width: 28px; height: 28px;
+    cursor: pointer; font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background .2s; flex-shrink: 0;
+  }
+  .btn-play:hover { background: #c5ebd4; }
+  .melody-select {
+    border: 1.5px solid var(--card-border);
+    border-radius: 6px; padding: 3px 4px;
+    font-size: 10px; background: var(--bg);
+    color: var(--text); outline: none; max-width: 90px;
+  }
+  .volume-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .volume-row label { font-size: 12px; color: var(--muted); flex-shrink: 0; }
+  .volume-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .volume-val { font-size: 12px; font-weight: 700; width: 32px; text-align: right; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div>
+      <h1>🌿 Health Tracker</h1>
+      <div class="date" id="hdr-date"></div>
+    </div>
+    <div id="hdr-streak" style="font-size:13px;color:#5de08a;font-weight:700;"></div>
+  </header>
+  <main>
+    <!-- HABITS -->
+    <div class="tab-content active" id="tab-habits">
+      <div class="card">
+        <div class="meta-row">
+          <div>Выполнено сегодня: <span id="habits-done">0</span>/6</div>
+          <div id="habits-pct" style="font-weight:700;color:var(--accent)">0%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="habits-bar" style="width:0%;background:var(--accent)"></div></div>
+      </div>
+      <div class="card" id="habits-list"></div>
+    </div>
+
+    <!-- FOOD -->
+    <div class="tab-content" id="tab-food">
+      <div class="card">
+        <div class="meta-row">
+          <div>Съедено: <span id="food-eaten">0</span> ккал</div>
+          <div>Осталось: <span id="food-left">2000</span> ккал</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="food-bar" style="width:0%;background:var(--accent)"></div></div>
+        <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">Цель: 2000 ккал</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Быстрое добавление</div>
+        <div class="quick-foods" id="quick-foods"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Журнал питания</div>
+        <div id="food-log"></div>
+        <div class="add-food-form">
+          <input type="text" id="food-name" placeholder="Блюдо">
+          <input type="number" id="food-kcal" placeholder="ккал" style="width:70px">
+          <button class="btn-add" onclick="addFood()">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WORKOUTS -->
+    <div class="tab-content" id="tab-workouts">
+      <div class="card" id="workouts-list"></div>
+    </div>
+
+    <!-- RECIPES -->
+    <div class="tab-content" id="tab-recipes">
+      <div id="recipes-list"></div>
+    </div>
+
+    <!-- GROCERY -->
+    <div class="tab-content" id="tab-grocery">
+      <div class="card" id="grocery-list"></div>
+    </div>
+
+    <!-- SOUNDS -->
+    <div class="tab-content" id="tab-sounds">
+      <div class="card">
+        <div class="card-title">Общая громкость</div>
+        <div class="volume-row">
+          <label>🔈</label>
+          <input type="range" min="0" max="100" value="70" id="vol-slider" oninput="updateVol(this.value)">
+          <div class="volume-val" id="vol-val">70%</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Напоминания о привычках</div>
+        <div id="habit-reminders"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Напоминания о тренировках</div>
+        <div id="workout-reminders"></div>
+      </div>
+    </div>
+  </main>
+
+  <nav id="bottom-nav">
+    <button class="active" onclick="switchTab('habits',this)">
+      <span class="icon">✅</span>Привычки
+    </button>
+    <button onclick="switchTab('food',this)">
+      <span class="icon">🔥</span>Питание
+    </button>
+    <button onclick="switchTab('workouts',this)">
+      <span class="icon">🏋️</span>Тренировки
+    </button>
+    <button onclick="switchTab('recipes',this)">
+      <span class="icon">🍲</span>Рецепты
+    </button>
+    <button onclick="switchTab('grocery',this)">
+      <span class="icon">🛒</span>Корзина
+    </button>
+    <button onclick="switchTab('sounds',this)">
+      <span class="icon">🔔</span>Звуки
+    </button>
+  </nav>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+const state = {
+  habits: [
+    { name: 'Выпить 8 стаканов воды', time: '08:00', streak: 5, done: false },
+    { name: 'Утренняя зарядка',       time: '07:00', streak: 3, done: false },
+    { name: 'Сон 7–8 часов',          time: '22:30', streak: 7, done: false },
+    { name: 'Без сахара',             time: '12:00', streak: 2, done: false },
+    { name: 'Шаги 8000+',             time: '09:00', streak: 4, done: false },
+    { name: 'Витамины / добавки',     time: '09:00', streak: 1, done: false },
+  ],
+  foods: [],
+  grocery: {
+    'Белки': [
+      'Куриная грудка 1 кг','Яйца 10 шт','Творог 5% 500 г',
+      'Греческий йогурт 400 г','Лосось 300 г','Говядина постная 500 г'
+    ],
+    'Углеводы': [
+      'Овсянка 500 г','Гречка 500 г','Киноа 250 г',
+      'Коричневый рис 500 г','Цельнозерновой хлеб 1 буханка','Батат 500 г'
+    ],
+    'Жиры и прочее': [
+      'Авокадо 3 шт','Миндаль/орехи 200 г','Оливковое масло 500 мл',
+      'Льняные семена 200 г','Арахисовая паста (без сахара) 250 г','Брокколи/шпинат 500 г'
+    ]
+  },
+  groceryBought: {},
+  reminders: [
+    { label: 'Выпить воду',     time: '08:00', on: true,  melody: 0 },
+    { label: 'Утренняя зарядка',time: '07:00', on: true,  melody: 1 },
+    { label: 'Отход ко сну',    time: '22:30', on: true,  melody: 2 },
+    { label: 'Без сахара',      time: '12:00', on: false, melody: 3 },
+    { label: 'Шаги 8000+',      time: '09:00', on: true,  melody: 4 },
+    { label: 'Витамины',        time: '09:00', on: true,  melody: 5 },
+  ],
+  workoutReminders: [
+    { label: 'Среда — за 30 мин', time: '18:30', on: true, melody: 6 },
+    { label: 'Среда — старт',     time: '19:00', on: true, melody: 7 },
+    { label: 'Пятница — за 30 мин',time:'18:30', on: true, melody: 6 },
+    { label: 'Пятница — старт',   time: '19:00', on: true, melody: 7 },
+  ],
+  volume: 70
+};
+
+const QUICK_FOODS = [
+  { name: 'Куриная грудка 200г', kcal: 220 },
+  { name: 'Греческий йогурт',    kcal: 100 },
+  { name: 'Овсянка',             kcal: 150 },
+  { name: 'Банан',               kcal:  90 },
+  { name: 'Яйца x2',             kcal: 160 },
+  { name: 'Творог 150г',         kcal: 130 },
+];
+
+const WORKOUTS = [
+  { day: 'Понедельник', type: 'Кардио',        desc: 'Бег 30 мин + разминка',     time: '',          dot: 'dot-train', dayIdx: 1 },
+  { day: 'Среда',       type: 'Силовая',       desc: 'Грудь · Трицепс · Пресс',   time: '19:00–21:00', dot: 'dot-train', dayIdx: 3 },
+  { day: 'Четверг',     type: 'Восстановление',desc: 'Растяжка',                  time: '',          dot: 'dot-recover', dayIdx: 4 },
+  { day: 'Пятница',     type: 'Силовая',       desc: 'Спина · Бицепс · Пресс',    time: '19:00–21:00', dot: 'dot-train', dayIdx: 5 },
+  { day: 'Воскресенье', type: 'Отдых',         desc: 'Полный отдых',              time: '',          dot: 'dot-rest', dayIdx: 0 },
+];
+
+const RECIPES = [
+  {
+    name: 'Куриное боул с киноа', kcal: 480, time: '25 мин', tags: ['Белок','Обед'],
+    ingredients: 'Куриная грудка 150г, киноа 80г, огурец, томат, оливковое масло 1 ч.л., лимон.',
+    steps: 'Отварить киноа. Обжарить курицу с солью и перцем. Нарезать овощи. Собрать боул, полить маслом и лимонным соком.'
+  },
+  {
+    name: 'Овсянка с ягодами и орехами', kcal: 320, time: '10 мин', tags: ['Углеводы','Завтрак'],
+    ingredients: 'Овсяные хлопья 60г, молоко/вода 200мл, ягоды 50г, миндаль 15г, мёд 1 ч.л.',
+    steps: 'Залить хлопья горячей жидкостью, настоять 5 мин. Добавить ягоды и орехи, по желанию — мёд.'
+  },
+  {
+    name: 'Омлет с овощами', kcal: 250, time: '15 мин', tags: ['Белок','Завтрак'],
+    ingredients: '3 яйца, болгарский перец, шпинат, помидор, соль, масло 1 ч.л.',
+    steps: 'Взбить яйца. Обжарить нарезанные овощи 3 мин, залить яйцами. Накрыть крышкой, готовить 5 мин на слабом огне.'
+  },
+  {
+    name: 'Лосось с брокколи', kcal: 410, time: '20 мин', tags: ['Белок','Омега-3','Ужин'],
+    ingredients: 'Лосось 200г, брокколи 200г, лимон, оливковое масло, чеснок, соль, перец.',
+    steps: 'Запечь лосось при 200°C 15 мин. Брокколи отварить 5 мин. Подавать с лимоном и чесночным маслом.'
+  },
+  {
+    name: 'Смузи с протеином', kcal: 280, time: '5 мин', tags: ['Белок','Перекус'],
+    ingredients: 'Банан, 1 мерная ложка протеина, греческий йогурт 100г, молоко 150мл, горсть шпината.',
+    steps: 'Все ингредиенты поместить в блендер. Взбить до однородности. Подавать сразу.'
+  },
+];
+
+const MELODIES = ['Капли воды','Солнечный день','Лунная ночь','Без сахара','Шаги','Витамины','Старт тренировки','Разминка'];
+
+// ── Date ──────────────────────────────────────────────
+const DAYS = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const now = new Date();
+document.getElementById('hdr-date').textContent =
+  `${DAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+
+// ── Tab switching ─────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Habits ────────────────────────────────────────────
+function renderHabits() {
+  const done = state.habits.filter(h => h.done).length;
+  const pct = Math.round(done / state.habits.length * 100);
+  document.getElementById('habits-done').textContent = done;
+  document.getElementById('habits-pct').textContent = pct + '%';
+  document.getElementById('habits-bar').style.width = pct + '%';
+  document.getElementById('hdr-streak').textContent = done === state.habits.length ? '🔥 Все выполнены!' : '';
+
+  const list = document.getElementById('habits-list');
+  list.innerHTML = '';
+  state.habits.forEach((h, i) => {
+    const row = document.createElement('div');
+    row.className = 'habit-row';
+    row.innerHTML = `
+      <button class="habit-check ${h.done?'done':''}" onclick="toggleHabit(${i})">
+        ${h.done ? '✓' : ''}
+      </button>
+      <div class="habit-info">
+        <div class="habit-name" style="${h.done?'text-decoration:line-through;opacity:.5':''}">${h.name}</div>
+        <div class="habit-time">${h.time}</div>
+      </div>
+      <div class="streak">🔥 ${h.streak}д</div>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function toggleHabit(i) {
+  state.habits[i].done = !state.habits[i].done;
+  if (state.habits[i].done) state.habits[i].streak++;
+  else if (state.habits[i].streak > 0) state.habits[i].streak--;
+  renderHabits();
+}
+
+// ── Food ──────────────────────────────────────────────
+function renderFood() {
+  const eaten = state.foods.reduce((s, f) => s + f.kcal, 0);
+  const pct = Math.min(eaten / 2000 * 100, 110);
+  const left = Math.max(2000 - eaten, 0);
+  document.getElementById('food-eaten').textContent = eaten;
+  document.getElementById('food-left').textContent = left;
+  const bar = document.getElementById('food-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = pct > 100 ? 'var(--red)' : pct > 80 ? 'var(--orange)' : 'var(--accent)';
+
+  const log = document.getElementById('food-log');
+  log.innerHTML = '';
+  if (!state.foods.length) {
+    log.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">Добавьте первый приём пищи 🥗</div>';
+    return;
+  }
+  state.foods.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'food-row';
+    row.innerHTML = `
+      <span>${f.name}</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="food-kcal">${f.kcal} ккал</span>
+        <button class="btn-del" onclick="removeFood(${i})">✕</button>
+      </div>
+    `;
+    log.appendChild(row);
+  });
+}
+
+function renderQuickFoods() {
+  const qf = document.getElementById('quick-foods');
+  QUICK_FOODS.forEach(f => {
+    const chip = document.createElement('button');
+    chip.className = 'quick-chip';
+    chip.textContent = `${f.name} · ${f.kcal}`;
+    chip.onclick = () => { state.foods.push({...f}); renderFood(); };
+    qf.appendChild(chip);
+  });
+}
+
+function addFood() {
+  const name = document.getElementById('food-name').value.trim();
+  const kcal = parseInt(document.getElementById('food-kcal').value);
+  if (!name || !kcal) return;
+  state.foods.push({ name, kcal });
+  document.getElementById('food-name').value = '';
+  document.getElementById('food-kcal').value = '';
+  renderFood();
+}
+
+function removeFood(i) {
+  state.foods.splice(i, 1);
+  renderFood();
+}
+
+// ── Workouts ──────────────────────────────────────────
+function renderWorkouts() {
+  const todayIdx = now.getDay();
+  const list = document.getElementById('workouts-list');
+  list.innerHTML = '';
+  WORKOUTS.forEach(w => {
+    const isToday = w.dayIdx === todayIdx;
+    const row = document.createElement('div');
+    row.className = 'workout-row';
+    if (isToday) row.style.background = '#f0fdf5';
+    row.innerHTML = `
+      <div class="workout-dot ${w.dot}" style="${isToday?'width:14px;height:14px;margin-top:3px':''}"></div>
+      <div class="workout-day">${w.day}</div>
+      <div class="workout-info">
+        <div class="workout-type">${w.type}</div>
+        <div class="workout-desc">${w.desc}</div>
+        ${w.time ? `<div class="workout-time">⏰ ${w.time}</div>` : ''}
+      </div>
+      ${isToday ? '<div class="today-badge">Сегодня</div>' : ''}
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ── Recipes ───────────────────────────────────────────
+function renderRecipes() {
+  const container = document.getElementById('recipes-list');
+  RECIPES.forEach((r, i) => {
+    const card = document.createElement('div');
+    card.className = 'recipe-card';
+    card.innerHTML = `
+      <div class="recipe-header" onclick="toggleRecipe(${i},this)">
+        <div style="flex:1">
+          <div style="font-size:14px;font-weight:700">${r.name}</div>
+          <div class="recipe-meta">
+            <div>🔥 <span>${r.kcal}</span> ккал</div>
+            <div>⏱ <span>${r.time}</span></div>
+          </div>
+          <div class="tags">${r.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+        </div>
+        <span class="chevron" id="chev-${i}">▼</span>
+      </div>
+      <div class="recipe-body" id="rbody-${i}">
+        <h4>Ингредиенты:</h4>
+        <p>${r.ingredients}</p>
+        <h4>Приготовление:</h4>
+        <p>${r.steps}</p>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function toggleRecipe(i) {
+  const body = document.getElementById('rbody-' + i);
+  const chev = document.getElementById('chev-' + i);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+// ── Grocery ───────────────────────────────────────────
+function renderGrocery() {
+  const list = document.getElementById('grocery-list');
+  list.innerHTML = '';
+  Object.entries(state.grocery).forEach(([cat, items]) => {
+    const sec = document.createElement('div');
+    sec.className = 'grocery-section';
+    sec.innerHTML = `<div class="grocery-section-title">${cat}</div>`;
+    items.forEach(item => {
+      const key = cat + ':' + item;
+      const bought = !!state.groceryBought[key];
+      const row = document.createElement('div');
+      row.className = 'grocery-item' + (bought ? ' bought' : '');
+      row.innerHTML = `
+        <div class="grocery-check ${bought?'checked'}">${bought?'✓':''}</div>
+        <span>${item}</span>
+      `;
+      row.onclick = () => {
+        state.groceryBought[key] = !bought;
+        renderGrocery();
+      };
+      sec.appendChild(row);
+    });
+    list.appendChild(sec);
+  });
+}
+
+// ── Sounds ────────────────────────────────────────────
+function renderSounds() {
+  renderReminderList('habit-reminders', state.reminders);
+  renderReminderList('workout-reminders', state.workoutReminders);
+}
+
+function renderReminderList(containerId, reminders) {
+  const c = document.getElementById(containerId);
+  c.innerHTML = '';
+  reminders.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = 'reminder-row';
+    const melodyOpts = MELODIES.map((m,mi) =>
+      `<option value="${mi}" ${r.melody===mi?'selected':''}>${m}</option>`).join('');
+    row.innerHTML = `
+      <div class="reminder-label">${r.label}</div>
+      <div class="reminder-time"><input type="time" value="${r.time}" onchange="updateReminderTime('${containerId}',${i},this.value)"></div>
+      <select class="melody-select" onchange="updateReminderMelody('${containerId}',${i},this.value)">${melodyOpts}</select>
+      <button class="btn-play" onclick="playMelody(${r.melody})" title="Прослушать">▶</button>
+      <div class="toggle ${r.on?'on':''}" onclick="toggleReminder('${containerId}',${i})"></div>
+    `;
+    c.appendChild(row);
+  });
+}
+
+function updateReminderTime(cid, i, val) {
+  const arr = cid === 'habit-reminders' ? state.reminders : state.workoutReminders;
+  arr[i].time = val;
+}
+function updateReminderMelody(cid, i, val) {
+  const arr = cid === 'habit-reminders' ? state.reminders : state.workoutReminders;
+  arr[i].melody = parseInt(val);
+}
+function toggleReminder(cid, i) {
+  const arr = cid === 'habit-reminders' ? state.reminders : state.workoutReminders;
+  arr[i].on = !arr[i].on;
+  renderSounds();
+}
+
+function updateVol(v) {
+  state.volume = parseInt(v);
+  document.getElementById('vol-val').textContent = v + '%';
+}
+
+// ── Web Audio melody synth ─────────────────────────────
+const MELODY_PATTERNS = [
+  [[523,0.1],[659,0.1],[784,0.2]],        // Капли воды
+  [[659,0.15],[784,0.15],[880,0.3]],       // Солнечный день
+  [[392,0.2],[349,0.2],[330,0.4]],         // Лунная ночь
+  [[523,0.1],[494,0.1],[523,0.3]],         // Без сахара
+  [[440,0.08],[494,0.08],[523,0.08],[587,0.2]], // Шаги
+  [[698,0.1],[784,0.1],[880,0.2]],         // Витамины
+  [[523,0.1],[659,0.1],[784,0.1],[1047,0.3]], // Старт тренировки
+  [[392,0.15],[523,0.15],[659,0.3]],       // Разминка
+];
+
+function playMelody(idx) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const vol = state.volume / 100 * 0.4;
+  const pattern = MELODY_PATTERNS[idx] || MELODY_PATTERNS[0];
+  let t = ctx.currentTime + 0.05;
+  pattern.forEach(([freq, dur]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.start(t); osc.stop(t + dur + 0.05);
+    t += dur + 0.02;
+  });
+}
+
+// ── Init ─────────────────────────────────────────────
+renderHabits();
+renderQuickFoods();
+renderFood();
+renderWorkouts();
+renderRecipes();
+renderGrocery();
+renderSounds();
+</script>
+</body>
+</html>
